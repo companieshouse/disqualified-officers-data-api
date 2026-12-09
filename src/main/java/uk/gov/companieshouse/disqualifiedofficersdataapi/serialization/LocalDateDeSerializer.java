@@ -27,15 +27,19 @@ public class LocalDateDeSerializer extends ValueDeserializer<LocalDate> {
             JsonNode jsonNode = jsonParser.readValueAsTree();
             JsonNode dateNode = jsonNode.get("$date");
 
-            /** If textValue() returns a value we received a string of format yyyy-MM-dd'T'HH:mm:ss'Z 
+            /** If dateNode is a string we received a string of format yyyy-MM-dd'T'HH:mm:ss'Z 
              * and use dateTimeFormatter to return LocalDate.
              * 
              * Otherwise we received a long of milliseconds away from 01/01/1970 and need to return 
              * a LocalDate without dateTimeFormatter.
              */
-            return dateNode.stringValue() != null ?
-                    LocalDate.parse(dateNode.stringValue(), dateTimeFormatter) :
-                    LocalDate.ofInstant(Instant.ofEpochMilli(dateNode.get("$numberLong").asLong()), ZoneId.systemDefault());
+
+            return dateNode.isString()
+                    ? LocalDate.parse(dateNode.stringValue(), dateTimeFormatter)
+                    : LocalDate.ofInstant(
+                    Instant.ofEpochMilli(dateNode.get("$numberLong").asLong()), ZoneId.systemDefault());
+
+
         } catch (Exception exception) {
             LOGGER.error("Deserialization failed.", exception);
             throw new BadRequestException(exception.getMessage());
