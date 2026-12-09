@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.StringNode;
 import uk.gov.companieshouse.disqualifiedofficersdataapi.exceptions.BadRequestException;
 
 import java.time.LocalDate;
@@ -48,10 +49,9 @@ class LocalDateDeSerializerTest {
 
         when(jsonParser.readValueAsTree()).thenReturn(jsonNode);
 
-        final JsonNode dateNode = mock(JsonNode.class);
+        final JsonNode dateNode = StringNode.valueOf("2026-11-10T01:45:56Z");
 
         when(jsonNode.get("$date")).thenReturn(dateNode);
-        when(dateNode.stringValue()).thenReturn("2026-11-10T01:45:56Z");
 
         final LocalDate deserializedLocalDate = deserializer.deserialize(jsonParser, deserializationContext);
 
@@ -69,7 +69,6 @@ class LocalDateDeSerializerTest {
         final JsonNode dateNode = mock(JsonNode.class);
 
         when(jsonNode.get("$date")).thenReturn(dateNode);
-        when(dateNode.stringValue()).thenReturn(null);
 
         final JsonNode numberLongNode = mock(JsonNode.class);
         when(dateNode.get("$numberLong")).thenReturn(numberLongNode);
@@ -80,5 +79,26 @@ class LocalDateDeSerializerTest {
         assertThat(deserializedLocalDate)
                 .isNotNull()
                 .isEqualTo(LocalDate.of(2016, 5, 6));
+    }
+
+    @Test
+    void whenDeserializationInvokedWithDateBefore1970NumberLong_thenLocalDateReturned() {
+        final JsonNode jsonNode = mock(JsonNode.class);
+
+        when(jsonParser.readValueAsTree()).thenReturn(jsonNode);
+
+        final JsonNode dateNode = mock(JsonNode.class);
+
+        when(jsonNode.get("$date")).thenReturn(dateNode);
+
+        final JsonNode numberLongNode = mock(JsonNode.class);
+        when(dateNode.get("$numberLong")).thenReturn(numberLongNode);
+        when(numberLongNode.asLong()).thenReturn(-86400000L); // 1969-12-31T00:00:00Z
+
+        final LocalDate deserializedLocalDate = deserializer.deserialize(jsonParser, deserializationContext);
+
+        assertThat(deserializedLocalDate)
+                .isNotNull()
+                .isEqualTo(LocalDate.of(1969, 12, 31));
     }
 }
