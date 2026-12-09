@@ -3,6 +3,8 @@ package uk.gov.companieshouse.disqualifiedofficersdataapi.converter;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Date;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 import uk.gov.companieshouse.disqualifiedofficersdataapi.serialization.LocalDateDeSerializer;
@@ -17,8 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class DisqualifiedNaturalOfficerReadConverterTest {
 
     private static final String OFFICER_NAME = "officer";
-    private static final LocalDate DATE_OF_BIRTH = LocalDate.of(1969, 12, 31);
-
+    
     private DisqualifiedNaturalOfficerReadConverter converter;
 
     @BeforeEach
@@ -38,14 +39,18 @@ class DisqualifiedNaturalOfficerReadConverterTest {
         assertEquals(OFFICER_NAME, disqualification.getForename());
     }
 
-    @Test
-    void canConvertDocumentWithDateBefore1970() {
-        Date dob = Date.from(DATE_OF_BIRTH.atStartOfDay(ZoneOffset.UTC).toInstant());
+    @ParameterizedTest(name = "date of birth {0}")
+    @ValueSource(strings = {"1969-12-31", "1970-01-01", "1987-03-25"})
+    void canConvertDocumentForDatesBeforeOnAndAfter1970(String dateOfBirthString) {
+        LocalDate dateOfBirth = LocalDate.parse(dateOfBirthString);
+        Date dob = Date.from(dateOfBirth.atStartOfDay(ZoneOffset.UTC).toInstant());
         Document document = new Document("forename", OFFICER_NAME).append("date_of_birth", dob);
+
         NaturalDisqualificationApi disqualification = converter.convert(document);
 
         assertNotNull(disqualification);
         assertEquals(OFFICER_NAME, disqualification.getForename());
-        assertEquals(DATE_OF_BIRTH, disqualification.getDateOfBirth());
+        assertEquals(dateOfBirth, disqualification.getDateOfBirth());
     }
+
 }

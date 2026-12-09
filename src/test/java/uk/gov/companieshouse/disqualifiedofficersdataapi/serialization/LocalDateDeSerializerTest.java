@@ -3,6 +3,8 @@ package uk.gov.companieshouse.disqualifiedofficersdataapi.serialization;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.core.JsonParser;
@@ -81,24 +83,26 @@ class LocalDateDeSerializerTest {
                 .isEqualTo(LocalDate.of(2016, 5, 6));
     }
 
-    @Test
-    void whenDeserializationInvokedWithDateBefore1970NumberLong_thenLocalDateReturned() {
-        final JsonNode jsonNode = mock(JsonNode.class);
 
+    @ParameterizedTest(name = "{index}: {0}ms -> {1}")
+    @CsvSource({
+            "-43200000, 1969-12-31",     // before 1970 (1969-12-31T12:00:00Z)
+            "43200000,  1970-01-01",     // on 1970     (1970-01-01T12:00:00Z)
+            "543672000000, 1987-03-25"  // after 1970  (1987-03-25T12:00:00Z)
+    })
+    void whenDeserializationInvokedWithDatesBeforeOnAndAfter1970(long epochMillis, LocalDate expected) {
+        final JsonNode jsonNode = mock(JsonNode.class);
         when(jsonParser.readValueAsTree()).thenReturn(jsonNode);
 
         final JsonNode dateNode = mock(JsonNode.class);
-
         when(jsonNode.get("$date")).thenReturn(dateNode);
 
         final JsonNode numberLongNode = mock(JsonNode.class);
         when(dateNode.get("$numberLong")).thenReturn(numberLongNode);
-        when(numberLongNode.asLong()).thenReturn(-86400000L); // 1969-12-31T00:00:00Z
+        when(numberLongNode.asLong()).thenReturn(epochMillis);
 
-        final LocalDate deserializedLocalDate = deserializer.deserialize(jsonParser, deserializationContext);
-
-        assertThat(deserializedLocalDate)
-                .isNotNull()
-                .isEqualTo(LocalDate.of(1969, 12, 31));
+        assertThat(deserializer.deserialize(jsonParser, deserializationContext))
+                .isEqualTo(expected);
     }
+
 }
