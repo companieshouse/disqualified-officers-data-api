@@ -47,6 +47,9 @@
         <!-- Internal -->
         <private-api-sdk-java.version>7.2.33</private-api-sdk-java.version>
 
+        <!-- External -->
+        <commons-io.version>2.20.0</commons-io.version>
+
         <!--sonar configuration-->
         <sonar.coverage.jacoco.xmlReportPaths>
             ${project.basedir}/target/site/jacoco/jacoco.xml,
@@ -173,6 +176,13 @@
                 <artifactId>kotlin-stdlib-jdk8</artifactId>
                 <version>${kotlin-lib.version}</version>
             </dependency>
+
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
