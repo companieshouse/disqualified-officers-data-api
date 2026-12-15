@@ -5,6 +5,7 @@ import static uk.gov.companieshouse.disqualifiedofficersdataapi.DisqualifiedOffi
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 import uk.gov.companieshouse.api.disqualification.InternalCorporateDisqualificationApi;
 import uk.gov.companieshouse.api.disqualification.InternalNaturalDisqualificationApi;
 import uk.gov.companieshouse.disqualifiedofficersdataapi.api.DisqualifiedOfficerApiService;
@@ -143,6 +144,12 @@ public class DisqualifiedOfficerService {
             LOGGER.info("Natural type record not found in MongoDB", DataMapHolder.getLogMap());
             throw new NotFoundException("Natural type record not found in MongoDB");
         }
+
+        if (disqualificationDocument.getData() != null &&
+                CollectionUtils.isEmpty(disqualificationDocument.getData().getPermissionsToAct())) {
+            disqualificationDocument.getData().setPermissionsToAct(null);
+        }
+
         return disqualificationDocument;
     }
 

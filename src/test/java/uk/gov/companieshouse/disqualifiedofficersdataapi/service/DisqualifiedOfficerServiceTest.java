@@ -2,6 +2,8 @@ package uk.gov.companieshouse.disqualifiedofficersdataapi.service;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -10,6 +12,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +40,7 @@ import uk.gov.companieshouse.disqualifiedofficersdataapi.repository.CorporateDis
 import uk.gov.companieshouse.disqualifiedofficersdataapi.repository.DisqualifiedOfficerRepository;
 import uk.gov.companieshouse.disqualifiedofficersdataapi.repository.NaturalDisqualifiedOfficerRepository;
 import uk.gov.companieshouse.disqualifiedofficersdataapi.transform.DisqualificationTransformer;
+import uk.gov.companieshouse.api.disqualification.PermissionToAct;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -326,5 +331,48 @@ class DisqualifiedOfficerServiceTest {
                 ("asdfasdfasdf"));
         verify(naturalRepository, times(1)).findById(any());
 
+    }
+
+    @Test
+    void retrieveNaturalDisqualificationReturnsNullPermissionsToActWhenNull() {
+        NaturalDisqualificationApi data = new NaturalDisqualificationApi();
+        data.setPermissionsToAct(null);
+        NaturalDisqualificationDocument naturalDocument = new NaturalDisqualificationDocument();
+        naturalDocument.setData(data);
+        naturalDocument.setId(OFFICER_ID);
+        when(naturalRepository.findById(OFFICER_ID)).thenReturn(Optional.of(naturalDocument));
+
+        NaturalDisqualificationDocument result = service.retrieveNaturalDisqualification(OFFICER_ID);
+
+        assertNull(result.getData().getPermissionsToAct());
+    }
+
+    @Test
+    void retrieveNaturalDisqualificationReturnsNullPermissionsToActWhenEmpty() {
+        NaturalDisqualificationApi data = new NaturalDisqualificationApi();
+        data.setPermissionsToAct(new ArrayList<>());
+        NaturalDisqualificationDocument naturalDocument = new NaturalDisqualificationDocument();
+        naturalDocument.setData(data);
+        naturalDocument.setId(OFFICER_ID);
+        when(naturalRepository.findById(OFFICER_ID)).thenReturn(Optional.of(naturalDocument));
+
+        NaturalDisqualificationDocument result = service.retrieveNaturalDisqualification(OFFICER_ID);
+
+        assertNull(result.getData().getPermissionsToAct());
+    }
+
+    @Test
+    void retrieveNaturalDisqualificationKeepsPermissionsToActWhenPresent() {
+        List<PermissionToAct> permissions = List.of(new PermissionToAct());
+        NaturalDisqualificationApi data = new NaturalDisqualificationApi();
+        data.setPermissionsToAct(permissions);
+        NaturalDisqualificationDocument naturalDocument = new NaturalDisqualificationDocument();
+        naturalDocument.setData(data);
+        naturalDocument.setId(OFFICER_ID);
+        when(naturalRepository.findById(OFFICER_ID)).thenReturn(Optional.of(naturalDocument));
+
+        NaturalDisqualificationDocument result = service.retrieveNaturalDisqualification(OFFICER_ID);
+
+        assertEquals(permissions, result.getData().getPermissionsToAct());
     }
 }
